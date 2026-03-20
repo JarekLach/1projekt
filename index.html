@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Color Pulse</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0a0a;
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .ui {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      color: #fff;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 8vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -2px;
+      background: linear-gradient(90deg, #ff6ec7, #ffe66d, #4ecdc4, #a29bfe);
+      background-size: 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradShift 3s linear infinite;
+      user-select: none;
+    }
+
+    @keyframes gradShift {
+      0%   { background-position: 0% }
+      100% { background-position: 300% }
+    }
+
+    p.sub {
+      margin-top: 0.5rem;
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      margin-top: 2.5rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      padding: 0.7rem 1.6rem;
+      border: none;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    button:hover  { transform: scale(1.08); }
+    button:active { transform: scale(0.96); }
+
+    #btnBurst   { background: #ff6ec7; color: #000; }
+    #btnRain    { background: #4ecdc4; color: #000; }
+    #btnGravity { background: #ffe66d; color: #000; }
+    #btnClear   { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+
+    .counter {
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.4);
+    }
+
+    #count { color: #a29bfe; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <div class="ui">
+    <h1>Color Pulse</h1>
+    <p class="sub">Click anywhere &bull; watch it explode</p>
+    <div class="controls">
+      <button id="btnBurst">Burst</button>
+      <button id="btnRain">Rain</button>
+      <button id="btnGravity">Gravity</button>
+      <button id="btnClear">Clear</button>
+    </div>
+    <p class="counter">particles: <span id="count">0</span></p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('bg');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    const particles = [];
+    let mode = 'burst';
+    let gravity = false;
+    let rainInterval = null;
+
+    const COLORS = [
+      '#ff6ec7','#ff4757','#ffa502','#ffe66d',
+      '#7bed9f','#4ecdc4','#1e90ff','#a29bfe','#fd79a8'
+    ];
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+      constructor(x, y, opts = {}) {
+        this.x  = x;
+        this.y  = y;
+        this.vx = opts.vx ?? (Math.random() - 0.5) * 14;
+        this.vy = opts.vy ?? (Math.random() - 0.5) * 14;
+        this.r  = opts.r  ?? Math.random() * 10 + 3;
+        this.color = opts.color ?? COLORS[Math.floor(Math.random() * COLORS.length)];
+        this.alpha = 1;
+        this.decay = Math.random() * 0.012 + 0.006;
+        this.glow  = Math.random() > 0.5;
+        this.trail = [];
+      }
+
+      update() {
+        this.trail.push({ x: this.x, y: this.y, a: this.alpha });
+        if (this.trail.length > 8) this.trail.shift();
+
+        this.vx *= 0.97;
+        if (gravity) {
+          this.vy += 0.35;
+        } else {
+          this.vy *= 0.97;
+        }
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+
+      draw() {
+        // Trail
+        this.trail.forEach((pt, i) => {
+          const ta = pt.a * (i / this.trail.length) * 0.3;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, this.r * (i / this.trail.length), 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.globalAlpha = ta;
+          ctx.fill();
+        });
+
+        ctx.globalAlpha = this.alpha;
+        if (this.glow) {
+          ctx.shadowBlur  = 20;
+          ctx.shadowColor = this.color;
+        }
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+
+      get dead() { return this.alpha <= 0 || this.x < -50 || this.x > W + 50 || this.y > H + 100; }
+    }
+
+    function burst(x, y, n = 40) {
+      for (let i = 0; i < n; i++) particles.push(new Particle(x, y));
+    }
+
+    function startRain() {
+      if (rainInterval) return;
+      rainInterval = setInterval(() => {
+        const x = Math.random() * W;
+        particles.push(new Particle(x, -10, {
+          vx: (Math.random() - 0.5) * 4,
+          vy: Math.random() * 6 + 4,
+          r:  Math.random() * 6 + 2
+        }));
+      }, 30);
+    }
+
+    function stopRain() {
+      clearInterval(rainInterval);
+      rainInterval = null;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (mode === 'burst') burst(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (e.buttons === 1 && mode === 'burst') {
+        for (let i = 0; i < 5; i++) particles.push(new Particle(e.clientX, e.clientY, {
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.5) * 8,
+          r: Math.random() * 6 + 2
+        }));
+      }
+    });
+
+    document.getElementById('btnBurst').addEventListener('click', () => {
+      mode = 'burst';
+      stopRain();
+      burst(W / 2, H / 2, 80);
+    });
+
+    document.getElementById('btnRain').addEventListener('click', () => {
+      if (rainInterval) { stopRain(); mode = 'burst'; }
+      else { mode = 'rain'; startRain(); }
+    });
+
+    document.getElementById('btnGravity').addEventListener('click', () => {
+      gravity = !gravity;
+      document.getElementById('btnGravity').style.boxShadow =
+        gravity ? '0 0 18px #ffe66d' : 'none';
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      particles.length = 0;
+      stopRain();
+      mode = 'burst';
+    });
+
+    // Animated background grid
+    let tick = 0;
+    function drawGrid() {
+      const step = 60;
+      ctx.lineWidth = 0.3;
+      for (let x = 0; x < W; x += step) {
+        const hue = ((x / W) * 360 + tick * 0.5) % 360;
+        ctx.strokeStyle = `hsla(${hue},60%,50%,0.08)`;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += step) {
+        const hue = ((y / H) * 360 + tick * 0.5) % 360;
+        ctx.strokeStyle = `hsla(${hue},60%,50%,0.08)`;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+    }
+
+    function loop() {
+      ctx.fillStyle = 'rgba(10,10,10,0.18)';
+      ctx.fillRect(0, 0, W, H);
+      drawGrid();
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].dead) particles.splice(i, 1);
+      }
+
+      document.getElementById('count').textContent = particles.length;
+      tick++;
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+    // Start with a welcome burst
+    setTimeout(() => burst(W / 2, H / 2, 120), 200);
+  </script>
+</body>
+</html>
