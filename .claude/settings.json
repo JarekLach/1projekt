@@ -1,0 +1,71 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(*)",
+      "Write(*)",
+      "NotebookEdit(*)",
+      "Bash(*)",
+      "WebFetch(domain:*)",
+      "WebSearch",
+      "mcp__*",
+      "mcp__ide__*",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:docs.anthropic.com)",
+      "WebFetch(domain:support.claude.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.github.com)"
+    ],
+    "deny": [],
+    "ask": [
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(shred *)",
+      "Bash(unlink *)",
+      "Bash(dd *)",
+      "Bash(chmod *)",
+      "Bash(chown *)",
+      "Bash(npm *)",
+      "Bash(pip *)",
+      "Bash(pip3 *)",
+      "Bash(yarn *)",
+      "Bash(pnpm *)",
+      "Bash(docker *)",
+      "Bash(kill *)",
+      "Bash(killall *)"
+    ]
+  },
+  "spinnerVerbs": {
+    "mode": "replace",
+    "verbs": [
+      "Polishing Jarek's CV",
+      "Enhancing Jarek's profile",
+      "Reviewing Jarek's experience",
+      "Crafting Jarek's narrative",
+      "Refining Jarek's achievements"
+    ]
+  },
+  "spinnerTipsOverride": {
+    "tips": [
+      "Tip: Use /review-cv to trigger a structured CV review",
+      "Tip: Keep each CV section focused and achievement-oriented"
+    ],
+    "excludeDefault": true
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "echo \"Jarek Lach CV | BRUGG Rohrsystem AG\"",
+    "padding": 0
+  },
+  "attribution": {
+    "commit": "Co-Authored-By: Claude <noreply@anthropic.com>",
+    "pr": "Generated with [Claude Code](https://claude.ai/code)"
+  },
+  "plansDirectory": "./reports",
+  "outputStyle": "Explanatory",
+  "spinnerTipsEnabled": true,
+  "respectGitignore": true,
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "80"
+  },
+  "enableAllProjectMcpServers": true
+}
